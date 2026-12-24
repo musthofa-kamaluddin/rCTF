@@ -1,6 +1,8 @@
+name: rctf-lks
+
 services:
   rctf:
-    image: ghcr.io/otter-sec/rctf:${RCTF_GIT_REF}
+    image: rctf-lks:local
     build:
       context: .
       dockerfile: deploy/rctf/Dockerfile
@@ -10,7 +12,7 @@ services:
     tmpfs:
       - /tmp
     ports:
-      - '127.0.0.1:8080:80'
+      - '${RCTF_BIND_ADDR:-127.0.0.1}:${RCTF_HOST_PORT:-8081}:80'
     networks:
       - rctf
       - db
@@ -59,4 +61,4 @@ services:
 networks:
   db:
   rctf:
-    name: rctf_network
+    name: rctf_lks_network

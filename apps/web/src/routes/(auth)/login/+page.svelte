@@ -98,14 +98,18 @@
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault()
-    const value = form.data.teamToken ?? ''
+    const value = (form.data.teamToken ?? '').trim()
     try {
       const url = new URL(value)
       const urlToken = url.searchParams.get('token')
       if (urlToken) {
-        form.setData({ teamToken: urlToken })
+        form.setData({ teamToken: urlToken.trim() })
+      } else {
+        form.setData({ teamToken: value })
       }
-    } catch {}
+    } catch {
+      form.setData({ teamToken: value })
+    }
     form.submit()
   }
 
@@ -148,7 +152,7 @@
   {/if}
   <form onsubmit={handleSubmit}>
     <Field
-      label="Team token"
+      label="Team token / Kode login"
       error={form.errors.teamToken ?? form.errors._form}
     >
       {#snippet children({ id, describedBy })}
@@ -156,7 +160,7 @@
           {id}
           name="teamToken"
           type="password"
-          placeholder="Enter your team token"
+          placeholder="Masukkan kode login (contoh: LKS-XXXX-XXXX)"
           autocomplete="current-password"
           required
           aria-describedby={describedBy}

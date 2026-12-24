@@ -17,6 +17,7 @@
     IconGear,
     IconGlobeHemisphereWest,
     IconHouse,
+    IconMoonStars,
     IconSignIn,
     IconSignOut,
     IconTableFilled,
@@ -219,6 +220,18 @@
               activePath="/scores"
               label="Scoreboard"
               icon={IconGlobeHemisphereWest}
+            />
+          {/snippet}
+        </Tooltip>
+        <Tooltip label="Galaxy 3D">
+          {#snippet children({ props })}
+            <NavigationButton
+              {...props}
+              data-roving
+              href="/galaxy"
+              activePath="/galaxy"
+              label="Galaxy 3D"
+              icon={IconMoonStars}
             />
           {/snippet}
         </Tooltip>

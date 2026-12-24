@@ -1,3 +1,4 @@
+import { emitGalaxyEvent } from '../lib/galaxy-events'
 import type {
   AdminBotConfig,
   Challenge,
@@ -92,10 +93,12 @@ type SubmitResponseHelpers = ResponseHelpers<
 export const getSubmitterState = async (
   db: DatabaseClient,
   userId: string
-): Promise<{ banned: boolean } | undefined> => {
+): Promise<{ banned: boolean; name: string; perms: number } | undefined> => {
   return await db
     .select({
       banned: users.banned,
+      name: users.name,
+      perms: users.perms,
     })
     .from(users)
     .where(eq(users.id, userId))
@@ -1393,6 +1396,20 @@ export const submitFlag = async (
       )
     )
     scan()
+    const frozenWrong =
+      getScoreboardFreezeCutoff(await getResolvedSettings(db, redis)) !== null
+    if (!frozenWrong && submitter.perms === 0) {
+      emitGalaxyEvent({
+        type: 'wrong',
+        teamId: params.userId,
+        teamName: submitter.name,
+        challengeId: challenge.id,
+        challengeName: challenge.data.name,
+        category: challenge.data.category,
+        points: challenge.score ?? 0,
+        firstBlood: false,
+      })
+    }
     return res.badFlag()
   }
 
@@ -1493,6 +1510,18 @@ export const submitFlag = async (
     )
   requestChallengeRecompute(redis, params.challengeId, 'flag')
   forceLeaderboardUpdate(redis)
+  if (!frozen && submitter.perms === 0) {
+    emitGalaxyEvent({
+      type: 'solve',
+      teamId: params.userId,
+      teamName: submitter.name,
+      challengeId: challenge.id,
+      challengeName: challenge.data.name,
+      category: challenge.data.category,
+      points: challenge.score ?? 0,
+      firstBlood: bloodNumber === 1,
+    })
+  }
   return res.goodFlag()
 }
 

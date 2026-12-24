@@ -25,6 +25,7 @@
   import Tabs from '$lib/ui/tabs.svelte'
   import TagInput from '$lib/ui/tag-input.svelte'
   import Tooltip from '$lib/ui/tooltip.svelte'
+  import { randomUUID } from '$lib/utils/uuid'
   import {
     blankFlagEntry,
     DEFAULT_FLAG_PROVIDER,
@@ -211,7 +212,7 @@
           kind: ChallengeScoringKind.DYNAMIC,
           source: {
             transport: DynamicScoringTransport.WEBHOOK,
-            secret: dynamicSecret || crypto.randomUUID(),
+            secret: dynamicSecret || randomUUID(),
           },
         },
         []
@@ -591,7 +592,7 @@
                           size="sm"
                           {disabled}
                           onclick={() =>
-                            changeDynamicSecret(crypto.randomUUID())}
+                            changeDynamicSecret(randomUUID())}
                         >
                           Regenerate
                         </Button>

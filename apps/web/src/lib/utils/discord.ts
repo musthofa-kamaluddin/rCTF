@@ -1,3 +1,5 @@
+import { randomUUID } from './uuid'
+
 const STATE_KEY = 'discordOauthState'
 const NEXT_KEY = 'discordOauthNext'
 
@@ -26,7 +28,7 @@ export function buildDiscordAuthorizeUrl(params: {
 
 // remembers the CSRF state and post-login path across the Discord redirect
 export function startDiscordLogin(next: string | null): string {
-  const state = crypto.randomUUID()
+  const state = randomUUID()
   try {
     sessionStorage.setItem(STATE_KEY, state)
     if (next) {

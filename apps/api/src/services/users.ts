@@ -443,6 +443,22 @@ export const getUserByCtftimeId = async (
     .then(takeUnique)
 }
 
+export const getUserByJoinToken = async (
+  db: DatabaseClient,
+  joinToken: string
+): Promise<User | undefined> => {
+  const normalized = joinToken.trim().toUpperCase()
+  if (!normalized) {
+    return undefined
+  }
+  return await db
+    .select()
+    .from(users)
+    .where(sql`upper(${users.joinToken}) = ${normalized}`)
+    .limit(1)
+    .then(takeUnique)
+}
+
 export type AdminUserInfo = {
   id: string
   name: string

@@ -6,6 +6,11 @@ import { pinoLogger } from 'hono-pino'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import pino from 'pino'
 import type { AppEnv } from './lib/app-env'
+import {
+  getGalaxyEventsSince,
+  getLatestGalaxyEventId,
+  subscribeGalaxyEvents,
+} from './lib/galaxy-events'
 import { runMigrationsOnStartup } from './lib/migrations'
 import { appEnvMiddleware } from './middlewares/app-env'
 import { dynamicChallengeAuthMiddleware } from './middlewares/dynamic-challenge-auth'
@@ -19,6 +24,10 @@ import {
   downloadFileHandler,
 } from './routes/v2/challs/download-file'
 import { analyticsScriptHandler } from './routes/v2/integrations/routes/get-analytics-script'
+import {
+  getResolvedSettings,
+  getScoreboardFreezeCutoff,
+} from './services/settings'
 import { startLeaderboardWorker, stopWorkers } from './workers'
 
 const logger = pino({
@@ -131,6 +140,106 @@ export const setupFullApiApp = async () => {
     '/api/v2/integrations/analytics/script',
     analyticsProvider ? analyticsScriptHandler : badEndpointMiddleware
   )
+  app.get('/api/v1/galaxy/teams', async c => {
+    const freezeCutoff = getScoreboardFreezeCutoff(
+      await getResolvedSettings(c.var.db, c.var.redis)
+    )
+    const rows =
+      freezeCutoff !== null
+        ? await c.var.pg<
+            Array<{ id: string; name: string; score: number; solves_count: number }>
+          >`
+            SELECT
+              u.id,
+              u.name,
+              u.score::int AS score,
+              COUNT(s.id) FILTER (WHERE s.createdat <= ${new Date(freezeCutoff).toISOString()})::int AS solves_count
+            FROM users u
+            LEFT JOIN solves s ON s.userid = u.id
+            WHERE u.perms = 0 AND u.banned = false
+            GROUP BY u.id
+            ORDER BY score DESC, u.created_at ASC
+            LIMIT 100
+          `
+        : await c.var.pg<
+            Array<{ id: string; name: string; score: number; solves_count: number }>
+          >`
+            SELECT
+              u.id,
+              u.name,
+              GREATEST(u.score, COALESCE(SUM(ch.score), 0))::int AS score,
+              COUNT(s.id)::int AS solves_count
+            FROM users u
+            LEFT JOIN solves s ON s.userid = u.id
+            LEFT JOIN challenges ch ON ch.id = s.challengeid
+            WHERE u.perms = 0 AND u.banned = false
+            GROUP BY u.id
+            ORDER BY score DESC, u.created_at ASC
+            LIMIT 100
+          `
+    return c.json({
+      kind: 'goodLeaderboard',
+      data: {
+        total: rows.length,
+        leaderboard: rows.map(r => ({
+          id: r.id,
+          name: r.name,
+          score: Number(r.score) || 0,
+          solves: Array.from({ length: Number(r.solves_count) || 0 }, () => ({
+            id: '',
+            solveTime: 0,
+          })),
+        })),
+      },
+    })
+  })
+  app.get('/api/v1/galaxy/events', c => {
+    const since = Number(c.req.query('since') ?? 0)
+    if (c.req.query('poll') === '1') {
+      return c.json({
+        latestId: getLatestGalaxyEventId(),
+        events: getGalaxyEventsSince(since),
+      })
+    }
+
+    const encoder = new TextEncoder()
+    let cleanup: (() => void) | undefined
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const send = (chunk: string) => {
+          controller.enqueue(encoder.encode(chunk))
+        }
+        send(
+          `event: init\ndata: ${JSON.stringify({ latestId: getLatestGalaxyEventId() })}\n\n`
+        )
+        for (const ev of getGalaxyEventsSince(since)) {
+          send(`id: ${ev.id}\ndata: ${JSON.stringify(ev)}\n\n`)
+        }
+        const unsub = subscribeGalaxyEvents(ev => {
+          send(`id: ${ev.id}\ndata: ${JSON.stringify(ev)}\n\n`)
+        })
+        const heartbeat = setInterval(() => {
+          send(': ping\n\n')
+        }, 15_000)
+        cleanup = () => {
+          clearInterval(heartbeat)
+          unsub()
+        }
+      },
+      cancel() {
+        cleanup?.()
+      },
+    })
+
+    return new Response(stream, {
+      headers: {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      },
+    })
+  })
   app.get(DOWNLOAD_FILE_PATH, downloadFileHandler)
   registerApiRoutes(app, {
     adminBot: adminBotProvider?.authMiddleware || badEndpointMiddleware,

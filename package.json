@@ -36,8 +36,6 @@
     "dev:api": "bun run --filter '@rctf/api' dev",
     "dev:web": "bun run --filter '@rctf/web' dev",
     "dev:docs": "bun run --filter '@rctf/docs' dev",
-    "dev:seed": "bun run apps/cli/src/index.ts seed",
-    "dev:mock": "bun run db:migrate && bun run dev:seed && bun run dev",
     "build": "bun run --filter '*' build",
     "build:api": "bun run --filter '@rctf/api' build",
     "build:web": "bun run --filter '@rctf/web' build",

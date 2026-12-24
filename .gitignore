@@ -43,3 +43,4 @@ __pycache__/
 export-output/
 
 !packages/build/
+scripts/bootstrap-admin.sh
