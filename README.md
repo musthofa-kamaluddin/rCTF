@@ -1,31 +1,141 @@
 <div align="center">
 
-# <picture><source media="(prefers-color-scheme: dark)" srcset="apps/docs/public/static/banner-dark.svg" /><img alt="rCTF" src="apps/docs/public/static/banner-light.svg" /></picture>
+# <picture><source media="(prefers-color-scheme: dark)" srcset="apps/docs/public/static/banner-dark.svg" /><img alt="rCTF LKS Gresik 2027" src="apps/docs/public/static/banner-light.svg" /></picture>
 
-[![Docs][Docs Badge]][Docs]
-[![CI][CI Badge]][CI]
-[![Release][Release Badge]][Releases]
-[![Container][Container Badge]][Container]
+**Customized rCTF Platform for LKS Kabupaten Gresik 2027: Cyber Security CTF**
+
+[![Bun](https://img.shields.io/badge/runtime-Bun-f9f1e1?style=flat-square&logo=bun&logoColor=14151a)](https://bun.sh)
+[![SvelteKit](https://img.shields.io/badge/web-SvelteKit-ff3e00?style=flat-square&logo=svelte&logoColor=white)](https://svelte.dev)
+[![Docker](https://img.shields.io/badge/deploy-Docker%20Compose-2496ed?style=flat-square&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![Three.js](https://img.shields.io/badge/galaxy-Three.js%203D-000000?style=flat-square&logo=threedotjs&logoColor=white)](https://threejs.org)
 
 </div>
 
-rCTF is a platform for hosting cybersecurity [capture-the-flag](<https://en.wikipedia.org/wiki/Capture_the_flag_(cybersecurity)>) competitions.
+This repository is a customized production distribution of [rCTF](https://github.com/otter-sec/rctf) tailored for the **Lomba Kompetensi Siswa (LKS) Kabupaten Gresik 2027** Cyber Security Capture The Flag (CTF) competition.
 
-rCTF keeps deployment simple without locking organizers into one set of services. The platform runs as a single bundle, and its major integrations use replaceable providers with a common configuration format. An event can use only what it needs and change providers later without rewriting the platform.
-
-To get started with rCTF, visit the [documentation](https://rctf.osec.io). A [live demo](https://demo.rctf.osec.io) is also available for viewing. If you need help with rCTF, [start a discussion](https://github.com/otter-sec/rctf/discussions).
+It builds on [ardhptr21/rctf](https://github.com/ardhptr21/rctf) and selectively integrates a real-time 3D Galaxy scoreboard adapted from [Ramdhanisheva/RCTF-Galaxy](https://github.com/Ramdhanisheva/RCTF-Galaxy), along with competition-specific authentication, deployment isolation, and security hardening.
 
 ---
 
-| <picture><source media="(prefers-color-scheme: dark)" srcset="apps/docs/public/static/preview-01-dark.png" /><img alt="Preview 1" src="apps/docs/public/static/preview-01-light.png" /></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="apps/docs/public/static/preview-02-dark.png" /><img alt="Preview 2" src="apps/docs/public/static/preview-02-light.png" /></picture> |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="apps/docs/public/static/preview-03-dark.png" /><img alt="Preview 3" src="apps/docs/public/static/preview-03-light.png" /></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="apps/docs/public/static/preview-04-dark.png" /><img alt="Preview 4" src="apps/docs/public/static/preview-04-light.png" /></picture> |
+## Key Customizations
+
+- **Galaxy 3D Live Visualizer (`/galaxy`):**
+  - Real-time 3D fleet and planet visualization built with Three.js and Server-Sent Events (`/api/v1/galaxy/events` and `/api/v1/galaxy/teams`).
+  - Scoreboard freeze-aware data and live solve event broadcasting (admin solves excluded).
+  - Normalized competition planets (`Web`, `Reverse`, `Forensic`) with automatic category aliasing (e.g. `webex`, `rev`, `forensics`).
+  - Dynamic canvas label sizing so long school/team names are never truncated.
+  - Safe DOM construction (`textContent` / `createElement`) in the leaderboard HUD to prevent stored XSS.
+- **Short Team Login Codes:**
+  - Extended `/api/v1/auth/login` (`getUserByJoinToken`) so participants can sign in using short team login codes (such as `LKS-XXXX-XXXX`) in addition to standard rCTF login tokens.
+- **Clean Competition Build:**
+  - Removed dummy seed scripts and mock data (`apps/cli/src/commands/seed`) for a clean production database setup.
+- **Isolated & Hardened Docker Deployment:**
+  - Dedicated Compose project (`rctf-lks`) and isolated network (`rctf_lks_network`) so multiple rCTF instances can coexist on the same host.
+  - Binds to `127.0.0.1:8081:80` by default, intended to sit behind Cloudflare Tunnel or a reverse proxy so origin headers (`CF-Connecting-IP`) cannot be spoofed directly.
+  - Custom Nginx configuration (`deploy/rctf/nginx.conf`) with SSE proxying, dedicated CSP for `/galaxy.html`, favicon rewrites, and IPv4-only listener compatibility.
+- **Non-HTTPS UUID Fallback:**
+  - Added `apps/web/src/lib/utils/uuid.ts` to avoid `crypto.randomUUID()` errors in non-secure HTTP contexts during local testing.
 
 ---
 
-## Development
+## Competition Scope
 
-rCTF requires [Bun v1.0+](https://bun.sh/).
+- **Format:** Jeopardy-Style CTF with Dynamic Scoring
+- **Categories:** Web Exploitation, Reverse Engineering, Digital Forensics
+- **Flag Format:** `LKS{...}`
+
+---
+
+## Production Deployment (Docker Compose)
+
+### 1. Clone the repository
+
+```sh
+git clone https://github.com/musthofa-kamaluddin/rCTF.git
+cd rCTF
+```
+
+### 2. Configure environment variables
+
+Create a `.env` file in the repository root (already gitignored):
+
+```env
+RCTF_DATABASE_PASSWORD=change_me_strong_pg_password
+RCTF_REDIS_PASSWORD=change_me_strong_redis_password
+RCTF_BIND_ADDR=127.0.0.1
+RCTF_HOST_PORT=8081
+```
+
+### 3. Configure `rctf.d/`
+
+Create YAML configuration files inside `rctf.d/` (all files inside `rctf.d/` are gitignored).
+
+<details>
+<summary>Example <code>rctf.d/01-ui.yaml</code>, <code>02-ctf.yaml</code>, and <code>03-db.yaml</code></summary>
+
+**`rctf.d/01-ui.yaml`**
+```yml
+ctfName: LKS Gresik 2027 CTF
+flagFormatPlaceholder: 'LKS{...}'
+homeContent: |-
+  # LKS Gresik 2027: Cyber Security CTF
+
+  Welcome to the official CTF platform.
+
+  <timer></timer>
+```
+
+**`rctf.d/02-ctf.yaml`**
+```yml
+origin: https://your-ctf-domain.example
+proxy:
+  cloudflare: true
+divisions:
+  open: Open
+tokenKey: '<generate-32-byte-base64-key>'
+startTime: 1797905846165
+endTime: 1798510646165
+```
+
+**`rctf.d/03-db.yaml`**
+```yml
+database:
+  sql:
+    host: postgres
+    user: rctf
+    database: rctf
+  redis:
+    host: redis
+  migrate: before
+```
+
+</details>
+
+Generate a strong `tokenKey` with:
+
+```sh
+openssl rand -base64 32
+```
+
+### 4. Build and start
+
+```sh
+docker compose up -d --build
+```
+
+Expose `http://127.0.0.1:8081` through Cloudflare Tunnel (`cloudflared`) or an upstream reverse proxy with TLS.
+
+### 5. Create an Admin Account
+
+```sh
+docker compose exec rctf rctf user create-admin "Admin" --email admin@example.com
+```
+
+---
+
+## Local Development
+
+Requires [Bun v1.0+](https://bun.sh/) and Docker.
 
 1. Install dependencies:
 
@@ -33,24 +143,23 @@ rCTF requires [Bun v1.0+](https://bun.sh/).
    bun i
    ```
 
-2. Start the development containers:
+2. Start PostgreSQL and Redis for development:
 
    ```sh
    docker compose -f compose.dev.yml up -d
    ```
 
-3. Create `rctf.d/00-development.yaml` and enter the following configuration:
+3. Create `rctf.d/00-development.yaml`:
 
    <details>
-
-   <summary>Open me!</summary>
+   <summary>Development config example</summary>
 
    ```yml
    ctfName: rCTF Development
    meta:
-     description: 'Example rCTF instance'
-     imageUrl: 'https://example.com'
-   homeContent: "A description of your CTF. Markdown supported.\n\n<timer></timer>"
+     description: 'Local development instance'
+     imageUrl: 'http://127.0.0.1:5173'
+   homeContent: "Local development CTF.\n\n<timer></timer>"
 
    origin: http://127.0.0.1:5173
    divisions:
@@ -63,97 +172,40 @@ rCTF requires [Bun v1.0+](https://bun.sh/).
      sql:
        host: 127.0.0.1
        port: 5432
-       # host: postgres
        user: rctf
        password: DO_NOT_USE_ME
        database: rctf
      redis:
        host: 127.0.0.1
        port: 6379
-       # host: redis
        password: DO_NOT_USE_ME
      migrate: before
-
-   # email:
-   #   from: es3n1n@es3n1n.eu
-   #   provider:
-   #     name: 'emails/smtp'
-   #     options:
-   #       smtpUrl: 'smtp://es3n1n%es3n1n.eu:password@server.com:587'
-
-   # ctftime:
-   #   clientId: 2288
-   #   clientSecret: secret
-
-   # instancers:
-   #   docker:
-   #     name: 'instancers/docker'
-   #     options:
-   #       authToken: 'changeme!'
-   #       apiUrl: 'http://tiny-instancer:1337'
-   # defaultInstancer: docker
-
-   # captcha:
-   #   provider:
-   #     name: 'captcha/hcaptcha'
-   #     options:
-   #       siteKey: 'key'
-   #       secretKey: 'secret'
-
-   # bloodBot:
-   #   bloodsCount: 1
-   #   destinations:
-   #     - provider:
-   #         name: 'messages/discord'
-   #         options:
-   #           url: 'webhook-url'
-   #     - provider:
-   #         name: 'messages/telegram'
-   #         options:
-   #           botToken: 'bot-token'
-   #           chatId: 1337
-
-   # adminBot:
-   #   provider:
-   #     name: 'admin-bots/rctf-ts'
-   #     options:
-   #       secretKey: beans
-   #       endpoint: 'http://admin-bot:21337'
-
-   # avatarsModeration:
-   #   provider:
-   #     name: 'moderation/openai'
-   #     options:
-   #         apiKey: 'key'
-
-   # globalSiteTag: 'G-1337'
-
-   # uploadProvider:
-   #   name: 'uploads/gcs'
-   #   options:
-   #     projectId: project-id
-   #     bucketName: bucket-name
-   #     credentials:
-   #       private_key: |-
-   #         key
-   #       client_email: me@me.iam.gserviceaccount.com
    ```
 
    </details>
 
-4. Start the development server:
+4. Start the dev server:
 
    ```sh
    bun dev
    ```
 
-   For frontend work, run `bun dev:mock` to seed the database with a reproducible set of mock teams, challenges, and solves.
+---
 
-[Docs]: https://rctf.osec.io
-[Docs Badge]: https://img.shields.io/badge/docs-rctf.osec.io-ca3c41?style=flat-square
-[CI]: https://github.com/otter-sec/rctf/actions/workflows/ci.yml
-[CI Badge]: https://img.shields.io/github/actions/workflow/status/otter-sec/rctf/ci.yml?branch=main&label=ci&logo=github&color=404040&style=flat-square
-[Releases]: https://github.com/otter-sec/rctf/releases
-[Release Badge]: https://img.shields.io/github/v/release/otter-sec/rctf?label=release&logo=github&color=a1a1a1&style=flat-square
-[Container]: https://github.com/otter-sec/rctf/pkgs/container/rctf
-[Container Badge]: https://img.shields.io/badge/ghcr.io-otter--sec%2Frctf-e5e5e5?logo=docker&logoColor=white&style=flat-square
+## Repository Structure
+
+| Path | Description |
+| --- | --- |
+| `apps/api` | Hono + Bun backend API, auth (including short code login), and Galaxy SSE endpoints |
+| `apps/web` | SvelteKit frontend, `/galaxy` wrapper route, and `static/galaxy.html` Three.js visualizer |
+| `apps/cli` | Administrative CLI for managing users, challenges, and instances |
+| `deploy/rctf` | Production Dockerfile, Supervisor config, and Nginx reverse proxy rules |
+| `packages/` | Shared config, database schema/migrations, dynamic scoring, and types |
+
+---
+
+## Credits & Upstream
+
+- Upstream platform: [otter-sec/rctf](https://github.com/otter-sec/rctf) ([Documentation](https://rctf.osec.io))
+- Base fork: [ardhptr21/rctf](https://github.com/ardhptr21/rctf)
+- Galaxy 3D inspiration: [Ramdhanisheva/RCTF-Galaxy](https://github.com/Ramdhanisheva/RCTF-Galaxy)
