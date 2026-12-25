@@ -1938,8 +1938,8 @@ async function fetchConfigAndCategories() {
 
 async function fetchLeaderboard() {
   try {
-    let res = await fetch('/api/v1/galaxy/teams');
-    if (!res.ok) res = await fetch('/api/v1/leaderboard/now?limit=100&offset=0');
+    let res = await fetch('/api/v1/galaxy/teams', { cache: 'no-store' });
+    if (!res.ok) res = await fetch('/api/v1/leaderboard/now?limit=100&offset=0', { cache: 'no-store' });
     if (!res.ok) return;
     const json = await res.json();
     const list = json?.data?.leaderboard;

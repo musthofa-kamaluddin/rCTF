@@ -15,7 +15,7 @@
 
 <galaxy-shell>
   <iframe
-    src="/galaxy.html"
+    src="/galaxy.html?v=2"
     title="3D Galaxy Scoreboard"
     allow="autoplay; fullscreen"
     allowfullscreen
