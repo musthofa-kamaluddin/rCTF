@@ -718,7 +718,11 @@ const makeShip = (kind, color) => {
 
 // --- LEADERBOARD RENDER ---
 function renderBoard() {
-  const sorted = [...teams].sort((a, b) => b.s - a.s || a.n.localeCompare(b.n));
+  const sorted = [...teams].sort((a, b) => {
+    const aT = Number.isFinite(a.lastSolve) ? a.lastSolve : Number.MAX_SAFE_INTEGER;
+    const bT = Number.isFinite(b.lastSolve) ? b.lastSolve : Number.MAX_SAFE_INTEGER;
+    return b.s - a.s || aT - bT || a.n.localeCompare(b.n);
+  });
   const topScore = sorted.length > 0 ? Math.max(1, sorted[0].s) : 1;
   const leaderId = sorted.length > 0 && sorted[0].s > 0 ? sorted[0].id : null;
   teams.forEach(t => { if (t.crown) t.crown.visible = t.id === leaderId; });
@@ -1841,23 +1845,40 @@ function small(t, to, n) {
 }
 
 // --- RCTF REAL-TIME SYNC ---
+function getLastSolveTime(entry) {
+  if (typeof entry.lastSolveTime === 'number' && Number.isFinite(entry.lastSolveTime)) {
+    return entry.lastSolveTime;
+  }
+  if (Array.isArray(entry.solves) && entry.solves.length > 0) {
+    let maxT = 0;
+    for (const sv of entry.solves) {
+      const st = Number(sv?.solveTime || 0);
+      if (st > maxT) maxT = st;
+    }
+    if (maxT > 0) return maxT;
+  }
+  return null;
+}
+
 function syncTeams(entries) {
   const byId = new Map(teams.map(t => [t.id, t]));
   const next = [];
   let solvesSum = 0;
   entries.forEach((entry, idx) => {
     const sc = Array.isArray(entry.solves) ? entry.solves.length : 0;
+    const lastSolve = getLastSolveTime(entry);
     solvesSum += sc;
     let t = byId.get(entry.id);
     if (!t) {
       const kind = idx % 6;
       const color = PALETTE[idx % PALETTE.length];
-      t = { id: entry.id, n: entry.name, s: entry.score || 0, solvesCount: sc, c: color, kind, go: null };
+      t = { id: entry.id, n: entry.name, s: entry.score || 0, solvesCount: sc, lastSolve, c: color, kind, go: null };
       spawnTeam3D(t);
     } else {
       t.n = entry.name;
       t.s = entry.score || 0;
       t.solvesCount = sc;
+      t.lastSolve = lastSolve;
     }
     next.push(t);
   });
@@ -1871,7 +1892,7 @@ function findOrAddTeam(teamId, teamName) {
   let t = teams.find(x => x.id === teamId || x.n === teamName);
   if (!t) {
     const idx = teams.length;
-    t = { id: teamId, n: teamName, s: 0, solvesCount: 0, c: PALETTE[idx % PALETTE.length], kind: idx % 6, go: null };
+    t = { id: teamId, n: teamName, s: 0, solvesCount: 0, lastSolve: null, c: PALETTE[idx % PALETTE.length], kind: idx % 6, go: null };
     teams.push(t);
     spawnTeam3D(t);
     targetGalaxyScale = 1 + Math.max(0, teams.length - 6) * 0.14;

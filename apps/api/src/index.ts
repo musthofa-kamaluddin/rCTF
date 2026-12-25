@@ -147,49 +147,68 @@ export const setupFullApiApp = async () => {
     const rows =
       freezeCutoff !== null
         ? await c.var.pg<
-            Array<{ id: string; name: string; score: number; solves_count: number }>
+            Array<{
+              id: string
+              name: string
+              score: number
+              solves_count: number
+              last_solve_ms: string | number | null
+            }>
           >`
             SELECT
               u.id,
               u.name,
               u.score::int AS score,
-              COUNT(s.id) FILTER (WHERE s.createdat <= ${new Date(freezeCutoff).toISOString()})::int AS solves_count
+              COUNT(s.id) FILTER (WHERE s.createdat <= ${new Date(freezeCutoff).toISOString()})::int AS solves_count,
+              FLOOR(EXTRACT(EPOCH FROM MAX(s.createdat) FILTER (WHERE s.createdat <= ${new Date(freezeCutoff).toISOString()})) * 1000)::bigint AS last_solve_ms
             FROM users u
             LEFT JOIN solves s ON s.userid = u.id
             WHERE u.perms = 0 AND u.banned = false
             GROUP BY u.id
-            ORDER BY score DESC, u.created_at ASC
+            ORDER BY score DESC, last_solve_ms ASC NULLS LAST, u.created_at ASC
             LIMIT 100
           `
         : await c.var.pg<
-            Array<{ id: string; name: string; score: number; solves_count: number }>
+            Array<{
+              id: string
+              name: string
+              score: number
+              solves_count: number
+              last_solve_ms: string | number | null
+            }>
           >`
             SELECT
               u.id,
               u.name,
               GREATEST(u.score, COALESCE(SUM(ch.score), 0))::int AS score,
-              COUNT(s.id)::int AS solves_count
+              COUNT(s.id)::int AS solves_count,
+              FLOOR(EXTRACT(EPOCH FROM MAX(s.createdat)) * 1000)::bigint AS last_solve_ms
             FROM users u
             LEFT JOIN solves s ON s.userid = u.id
             LEFT JOIN challenges ch ON ch.id = s.challengeid
             WHERE u.perms = 0 AND u.banned = false
             GROUP BY u.id
-            ORDER BY score DESC, u.created_at ASC
+            ORDER BY score DESC, last_solve_ms ASC NULLS LAST, u.created_at ASC
             LIMIT 100
           `
     return c.json({
       kind: 'goodLeaderboard',
       data: {
         total: rows.length,
-        leaderboard: rows.map(r => ({
-          id: r.id,
-          name: r.name,
-          score: Number(r.score) || 0,
-          solves: Array.from({ length: Number(r.solves_count) || 0 }, () => ({
-            id: '',
-            solveTime: 0,
-          })),
-        })),
+        leaderboard: rows.map(r => {
+          const lastSolveTime =
+            r.last_solve_ms != null ? Number(r.last_solve_ms) : null
+          return {
+            id: r.id,
+            name: r.name,
+            score: Number(r.score) || 0,
+            lastSolveTime,
+            solves: Array.from({ length: Number(r.solves_count) || 0 }, () => ({
+              id: '',
+              solveTime: lastSolveTime ?? 0,
+            })),
+          }
+        }),
       },
     })
   })
