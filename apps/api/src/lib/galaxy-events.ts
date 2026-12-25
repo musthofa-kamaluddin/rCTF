@@ -48,7 +48,9 @@ export const getGalaxyEventsSince = (sinceId: number): GalaxyEvent[] => {
 export const getLatestGalaxyEventId = (): number =>
   recentEvents.length > 0 ? recentEvents[recentEvents.length - 1]!.id : 0
 
-export const subscribeGalaxyEvents = (listener: GalaxyListener): (() => void) => {
+export const subscribeGalaxyEvents = (
+  listener: GalaxyListener
+): (() => void) => {
   listeners.add(listener)
   return () => {
     listeners.delete(listener)

@@ -15,9 +15,8 @@
     <notice-text>
       <strong>{team.name} has been banned</strong>
       <span>
-        Your team can't view challenges or submit flags, and doesn't appear
-        on the scoreboard. Contact the organizers if you think this is a
-        mistake.
+        Your team can't view challenges or submit flags, and doesn't appear on
+        the scoreboard. Contact the organizers if you think this is a mistake.
       </span>
     </notice-text>
     <button

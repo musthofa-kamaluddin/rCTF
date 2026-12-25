@@ -591,8 +591,7 @@
                           variant="secondary"
                           size="sm"
                           {disabled}
-                          onclick={() =>
-                            changeDynamicSecret(randomUUID())}
+                          onclick={() => changeDynamicSecret(randomUUID())}
                         >
                           Regenerate
                         </Button>

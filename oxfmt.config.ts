@@ -18,6 +18,7 @@ export default defineConfig({
     'apps/docs/src/content/**/*.md',
     'apps/docs/src/content/**/*.mdx',
     'apps/web/src/styles/**',
+    'apps/web/static/galaxy.html',
   ],
   overrides: [
     {

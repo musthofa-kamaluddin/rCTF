@@ -74,6 +74,7 @@ Create YAML configuration files inside `rctf.d/` (all files inside `rctf.d/` are
 <summary>Example <code>rctf.d/01-ui.yaml</code>, <code>02-ctf.yaml</code>, and <code>03-db.yaml</code></summary>
 
 **`rctf.d/01-ui.yaml`**
+
 ```yml
 ctfName: LKS Gresik 2027 CTF
 flagFormatPlaceholder: 'LKS{...}'
@@ -86,6 +87,7 @@ homeContent: |-
 ```
 
 **`rctf.d/02-ctf.yaml`**
+
 ```yml
 origin: https://your-ctf-domain.example
 proxy:
@@ -98,6 +100,7 @@ endTime: 1798510646165
 ```
 
 **`rctf.d/03-db.yaml`**
+
 ```yml
 database:
   sql:
@@ -194,13 +197,13 @@ Requires [Bun v1.0+](https://bun.sh/) and Docker.
 
 ## Repository Structure
 
-| Path | Description |
-| --- | --- |
-| `apps/api` | Hono + Bun backend API, auth (including short code login), and Galaxy SSE endpoints |
-| `apps/web` | SvelteKit frontend, `/galaxy` wrapper route, and `static/galaxy.html` Three.js visualizer |
-| `apps/cli` | Administrative CLI for managing users, challenges, and instances |
-| `deploy/rctf` | Production Dockerfile, Supervisor config, and Nginx reverse proxy rules |
-| `packages/` | Shared config, database schema/migrations, dynamic scoring, and types |
+| Path          | Description                                                                               |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| `apps/api`    | Hono + Bun backend API, auth (including short code login), and Galaxy SSE endpoints       |
+| `apps/web`    | SvelteKit frontend, `/galaxy` wrapper route, and `static/galaxy.html` Three.js visualizer |
+| `apps/cli`    | Administrative CLI for managing users, challenges, and instances                          |
+| `deploy/rctf` | Production Dockerfile, Supervisor config, and Nginx reverse proxy rules                   |
+| `packages/`   | Shared config, database schema/migrations, dynamic scoring, and types                     |
 
 ---
 
